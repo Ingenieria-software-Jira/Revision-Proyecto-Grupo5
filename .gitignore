@@ -66,3 +66,4 @@ Thumbs.db
 
 # Reportes generados
 reportes_generados/
+node_modules

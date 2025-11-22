@@ -7,7 +7,8 @@
 // En desarrollo usamos el proxy de Vite (/api -> http://localhost:5001)
 // En producción apuntamos directamente al servidor
 const isDevelopment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-const API_BASE_URL = isDevelopment ? '/api' : 'http://localhost:5001';
+// Usar directamente el puerto 5001 para evitar problemas con el proxy
+const API_BASE_URL = isDevelopment ? 'http://localhost:5001/api' : 'http://localhost:5001/api';
 
 // Tipos para la API de reportes
 export interface EventoLog {
@@ -521,7 +522,7 @@ export function descargarArchivo(blob: Blob, nombreArchivo: string) {
 export async function verificarConexionAPI(): Promise<boolean> {
   try {
     // Verificamos la conexión haciendo una petición simple al endpoint raíz
-    const url = isDevelopment ? '/api/events?per_page=1' : `${API_BASE_URL}/events?per_page=1`;
+    const url = `${API_BASE_URL}/events?per_page=1`;
     const response = await fetch(url);
     return response.ok;
   } catch (error) {

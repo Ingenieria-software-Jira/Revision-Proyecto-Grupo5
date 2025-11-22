@@ -61,6 +61,8 @@
         '/api': {
           target: 'http://localhost:5001',
           changeOrigin: true,
+          secure: false,
+          ws: true,
           // Remover la reescritura para mantener el prefijo /api
           // rewrite: (path) => path.replace(/^\/api/, ''),
           configure: (proxy, _options) => {
