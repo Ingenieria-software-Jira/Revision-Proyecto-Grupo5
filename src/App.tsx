@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { Header } from './components/Header';
 import { HomePage } from './components/HomePage';
@@ -8,9 +8,10 @@ import { Checkout } from './components/Checkout';
 import { Confirmation } from './components/Confirmation';
 import { EventManagementAdmin } from './components/EventManagementAdmin';
 import { ReportsSimple as Reports } from './components/ReportsSimple';
+import { UserProfile } from './components/UserProfile';
 import { Purchase } from './types';
 
-type View = 'home' | 'event' | 'login' | 'checkout' | 'confirmation' | 'test' | 'management' | 'reports';
+type View = 'home' | 'event' | 'login' | 'checkout' | 'confirmation' | 'test' | 'management' | 'reports' | 'profile';
 
 export default function App() {
   const [currentView, setCurrentView] = useState<View>('home');
@@ -18,18 +19,26 @@ export default function App() {
   const [purchaseData, setPurchaseData] = useState<Purchase | undefined>(undefined);
 
   const handleNavigate = (view: string, eventId?: string, purchase?: Purchase) => {
-    setCurrentView(view as View);
-    if (eventId) {
-      setSelectedEventId(eventId);
-    }
-    if (purchase) {
-      setPurchaseData(purchase);
+    try {
+      setCurrentView(view as View);
+      if (eventId) {
+        setSelectedEventId(eventId);
+      }
+      if (purchase) {
+        setPurchaseData(purchase);
+      }
+    } catch (error) {
+      console.error('Error en handleNavigate:', error);
     }
   };
 
   const handleSelectEvent = (eventId: string) => {
-    setSelectedEventId(eventId);
-    setCurrentView('event');
+    try {
+      setSelectedEventId(eventId);
+      setCurrentView('event');
+    } catch (error) {
+      console.error('Error en handleSelectEvent:', error);
+    }
   };
 
   return (
@@ -76,6 +85,10 @@ export default function App() {
         
         {currentView === 'reports' && (
           <Reports onNavigate={handleNavigate} />
+        )}
+        
+        {currentView === 'profile' && (
+          <UserProfile onNavigate={handleNavigate} />
         )}
       </div>
     </AuthProvider>

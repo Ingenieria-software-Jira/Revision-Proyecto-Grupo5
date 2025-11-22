@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from '../types';
 
 interface AuthContextType {
@@ -12,8 +12,30 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const CURRENT_USER_KEY = 'currentUser';
+
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  // Cargar usuario del localStorage al iniciar
+  const [user, setUser] = useState<User | null>(() => {
+    try {
+      const storedUser = localStorage.getItem(CURRENT_USER_KEY);
+      if (storedUser) {
+        return JSON.parse(storedUser);
+      }
+    } catch (error) {
+      console.error('Error cargando usuario del localStorage:', error);
+    }
+    return null;
+  });
+
+  // Guardar usuario en localStorage cuando cambie
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(CURRENT_USER_KEY);
+    }
+  }, [user]);
 
   const login = (email: string, password: string): boolean => {
     // Verificar si el usuario ya existe
@@ -63,13 +85,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const loginAdmin = (email: string): boolean => {
     // Login de administrador con cualquier email
-    setUser({
+    const adminUser = {
       id: 'admin_' + Date.now().toString(),
       email: email,
       name: 'Administrador',
       lastName: 'Sistema',
       isAdmin: true
-    });
+    };
+    setUser(adminUser);
+    // El useEffect guardará automáticamente en localStorage
     return true;
   };
 
@@ -107,6 +131,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const logout = () => {
     setUser(null);
+    localStorage.removeItem(CURRENT_USER_KEY);
   };
 
   return (

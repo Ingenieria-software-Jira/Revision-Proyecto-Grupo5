@@ -57,10 +57,13 @@ export const Header = ({ onNavigate }: HeaderProps) => {
           <div className="flex items-center gap-4">
             {isAuthenticated ? (
               <>
-                <div className="flex items-center gap-2">
+                <button
+                  onClick={() => onNavigate('profile')}
+                  className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                >
                   <span>👤</span>
                   <span>{user?.name}</span>
-                </div>
+                </button>
                 <button
                   onClick={handleLogout}
                   className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md"
