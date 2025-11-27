@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from '../types';
 
 interface AuthContextType {
@@ -6,14 +6,37 @@ interface AuthContextType {
   login: (email: string, password: string) => boolean;
   loginAdmin: (email: string) => boolean;
   register: (email: string, password: string, name: string, lastName: string, rut: string) => boolean;
+  updateUser: (updatedUser: User) => void;
   logout: () => void;
   isAuthenticated: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const CURRENT_USER_KEY = 'currentUser';
+
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  // Cargar usuario del localStorage al iniciar
+  const [user, setUser] = useState<User | null>(() => {
+    try {
+      const storedUser = localStorage.getItem(CURRENT_USER_KEY);
+      if (storedUser) {
+        return JSON.parse(storedUser);
+      }
+    } catch (error) {
+      console.error('Error cargando usuario del localStorage:', error);
+    }
+    return null;
+  });
+
+  // Guardar usuario en localStorage cuando cambie
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(CURRENT_USER_KEY);
+    }
+  }, [user]);
 
   const login = (email: string, password: string): boolean => {
     // Verificar si el usuario ya existe
@@ -63,13 +86,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const loginAdmin = (email: string): boolean => {
     // Login de administrador con cualquier email
-    setUser({
+    const adminUser = {
       id: 'admin_' + Date.now().toString(),
       email: email,
       name: 'Administrador',
       lastName: 'Sistema',
       isAdmin: true
-    });
+    };
+    setUser(adminUser);
+    // El useEffect guardará automáticamente en localStorage
     return true;
   };
 
@@ -105,8 +130,30 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return true;
   };
 
+  const updateUser = (updatedUser: User) => {
+    setUser(updatedUser);
+    
+    // Actualizar también en la lista de usuarios si existe
+    const storedUsers = localStorage.getItem('users');
+    if (storedUsers) {
+      const users = JSON.parse(storedUsers);
+      const userIndex = users.findIndex((u: any) => u.id === updatedUser.id || u.email === updatedUser.email);
+      if (userIndex !== -1) {
+        users[userIndex] = {
+          ...users[userIndex],
+          name: updatedUser.name,
+          lastName: updatedUser.lastName,
+          email: updatedUser.email,
+          rut: updatedUser.rut
+        };
+        localStorage.setItem('users', JSON.stringify(users));
+      }
+    }
+  };
+
   const logout = () => {
     setUser(null);
+    localStorage.removeItem(CURRENT_USER_KEY);
   };
 
   return (
@@ -115,6 +162,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       login,
       loginAdmin,
       register,
+      updateUser,
       logout,
       isAuthenticated: !!user
     }}>

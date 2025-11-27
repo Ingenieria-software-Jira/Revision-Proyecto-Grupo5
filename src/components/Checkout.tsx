@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { events } from '../data/events';
 import { useAuth } from '../context/AuthContext';
 import { Button } from './ui/button';
@@ -27,6 +27,41 @@ export const Checkout: React.FC<CheckoutProps> = ({ eventId, onNavigate }) => {
   const [quantity, setQuantity] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
   const [emailStatus, setEmailStatus] = useState<EmailStatus>({ sent: false });
+  const [stockWarning, setStockWarning] = useState<string | null>(null);
+  const [isCheckingStock, setIsCheckingStock] = useState(false);
+
+  // Función para verificar stock en tiempo real
+  const checkStockAvailability = useCallback(async (): Promise<number | null> => {
+    if (!eventId) return null;
+    
+    try {
+      setIsCheckingStock(true);
+      const response = await eventosPublicosService.obtenerEvento(eventId);
+      
+      if (response.success && response.event) {
+        const availableStock = response.event.availableTickets || 0;
+        
+        // Actualizar el stock del evento local
+        setEvent((prevEvent) => {
+          if (prevEvent) {
+            return {
+              ...prevEvent,
+              availableTickets: availableStock
+            };
+          }
+          return prevEvent;
+        });
+        
+        return availableStock;
+      }
+      return null;
+    } catch (err) {
+      console.error('Error verificando stock:', err);
+      return null;
+    } finally {
+      setIsCheckingStock(false);
+    }
+  }, [eventId]);
 
   // Cargar evento desde la API
   useEffect(() => {
@@ -77,6 +112,33 @@ export const Checkout: React.FC<CheckoutProps> = ({ eventId, onNavigate }) => {
     loadEvent();
   }, [eventId]);
 
+  // Verificar stock periódicamente mientras el usuario está en checkout
+  useEffect(() => {
+    if (!event || loading) return;
+
+    // Verificar stock cada 10 segundos
+    const stockCheckInterval = setInterval(async () => {
+      const currentStock = await checkStockAvailability();
+      
+      if (currentStock !== null) {
+        setQuantity((prevQuantity) => {
+          // Si el stock cambió y es menor que la cantidad seleccionada, ajustar
+          if (currentStock < prevQuantity) {
+            setStockWarning(`⚠️ Solo quedan ${currentStock} entradas disponibles. Se ajustó tu cantidad.`);
+            return Math.min(prevQuantity, currentStock);
+          } else if (currentStock < 5) {
+            setStockWarning(`⚠️ Quedan pocas entradas disponibles (${currentStock}). Completa tu compra pronto.`);
+          } else {
+            setStockWarning(null);
+          }
+          return prevQuantity;
+        });
+      }
+    }, 10000); // Verificar cada 10 segundos
+
+    return () => clearInterval(stockCheckInterval);
+  }, [event, loading, checkStockAvailability]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background py-8 flex items-center justify-center">
@@ -104,9 +166,18 @@ export const Checkout: React.FC<CheckoutProps> = ({ eventId, onNavigate }) => {
 
   const totalPrice = event.price * quantity;
 
-  const handleIncreaseQuantity = () => {
-    if (quantity < event.availableTickets && quantity < 10) {
+  const handleIncreaseQuantity = async () => {
+    if (!event) return;
+    
+    // Verificar stock antes de aumentar
+    const currentStock = await checkStockAvailability();
+    const maxAvailable = currentStock !== null ? currentStock : event.availableTickets;
+    
+    if (quantity < maxAvailable && quantity < 10) {
       setQuantity(quantity + 1);
+      setStockWarning(null);
+    } else if (quantity >= maxAvailable) {
+      setStockWarning(`⚠️ Solo hay ${maxAvailable} entradas disponibles.`);
     }
   };
 
@@ -119,9 +190,29 @@ export const Checkout: React.FC<CheckoutProps> = ({ eventId, onNavigate }) => {
   const handlePayment = async () => {
     if (!user || !event) return;
 
+    // Validar stock antes de procesar el pago
     setIsProcessing(true);
+    setError(null);
+    setStockWarning(null);
 
     try {
+      // Verificar stock en tiempo real antes de procesar
+      const currentStock = await checkStockAvailability();
+      const availableStock = currentStock !== null ? currentStock : event.availableTickets;
+      
+      if (availableStock < quantity) {
+        setIsProcessing(false);
+        setError(`❌ No hay suficientes entradas disponibles. Solo quedan ${availableStock} entrada(s). Por favor, ajusta la cantidad.`);
+        setQuantity(Math.min(quantity, availableStock));
+        return;
+      }
+
+      if (availableStock === 0) {
+        setIsProcessing(false);
+        setError('❌ Lo sentimos, este evento ya no tiene entradas disponibles.');
+        return;
+      }
+
       // Generar datos de compra
       const orderNumber = generateOrderNumber();
       const serviceCharge = quantity * 500;
@@ -196,8 +287,23 @@ export const Checkout: React.FC<CheckoutProps> = ({ eventId, onNavigate }) => {
 
         {/* Mostrar mensaje de error si existe */}
         {error && (
-          <div className="bg-yellow-50 border border-yellow-200 text-yellow-700 px-4 py-3 rounded-md mb-6">
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md mb-6">
             {error}
+          </div>
+        )}
+
+        {/* Mostrar advertencia de stock si existe */}
+        {stockWarning && (
+          <div className="bg-yellow-50 border border-yellow-200 text-yellow-700 px-4 py-3 rounded-md mb-6">
+            {stockWarning}
+          </div>
+        )}
+
+        {/* Mostrar cuando se está verificando stock */}
+        {isCheckingStock && (
+          <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-md mb-6 flex items-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Verificando disponibilidad de entradas...
           </div>
         )}
 
@@ -231,7 +337,20 @@ export const Checkout: React.FC<CheckoutProps> = ({ eventId, onNavigate }) => {
 
             {/* Ticket Selection */}
             <div className="bg-card rounded-lg p-6 shadow-md">
-              <h3 className="mb-4">Cantidad de entradas</h3>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="mb-0">Cantidad de entradas</h3>
+                {event.availableTickets !== undefined && (
+                  <span className={`text-sm font-medium ${
+                    event.availableTickets < 5 
+                      ? 'text-red-600' 
+                      : event.availableTickets < 20 
+                      ? 'text-yellow-600' 
+                      : 'text-green-600'
+                  }`}>
+                    {event.availableTickets} disponibles
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-4">
                 <Button
                   variant="outline"
@@ -246,7 +365,7 @@ export const Checkout: React.FC<CheckoutProps> = ({ eventId, onNavigate }) => {
                   variant="outline"
                   size="icon"
                   onClick={handleIncreaseQuantity}
-                  disabled={quantity >= event.availableTickets || quantity >= 10}
+                  disabled={quantity >= event.availableTickets || quantity >= 10 || isCheckingStock}
                 >
                   <Plus className="w-4 h-4" />
                 </Button>
@@ -254,6 +373,11 @@ export const Checkout: React.FC<CheckoutProps> = ({ eventId, onNavigate }) => {
                   Máximo 10 entradas por compra
                 </span>
               </div>
+              {event.availableTickets !== undefined && event.availableTickets < quantity && (
+                <div className="mt-3 text-sm text-red-600">
+                  ⚠️ Solo hay {event.availableTickets} entradas disponibles. Por favor, ajusta la cantidad.
+                </div>
+              )}
             </div>
 
             {/* Payment Method */}
@@ -339,7 +463,7 @@ export const Checkout: React.FC<CheckoutProps> = ({ eventId, onNavigate }) => {
                 className="w-full"
                 size="lg"
                 onClick={handlePayment}
-                disabled={isProcessing}
+                disabled={isProcessing || (event.availableTickets !== undefined && (event.availableTickets < quantity || event.availableTickets === 0))}
               >
                 {isProcessing ? (
                   <>

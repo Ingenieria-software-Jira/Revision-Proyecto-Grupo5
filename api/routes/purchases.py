@@ -17,6 +17,13 @@ def create_purchase():
             if field not in data:
                 return jsonify({'error': f'Campo requerido: {field}'}), 400
         
+<<<<<<< HEAD
+        # Validar que la cantidad sea positiva
+        if data['quantity'] <= 0:
+            return jsonify({'error': 'La cantidad debe ser mayor a cero'}), 400
+        
+=======
+>>>>>>> 3afb590f817ca6fbecbb2448a2c55e57e783abfe
         # Verificar que el usuario existe
         user = User.query.get(data['userId'])
         if not user:
@@ -154,13 +161,35 @@ def update_purchase_status(purchase_id):
             return jsonify({'error': 'Compra no encontrada'}), 404
         
         old_status = purchase.status
+<<<<<<< HEAD
+=======
         purchase.status = data['status']
         purchase.updated_at = datetime.utcnow()
+>>>>>>> 3afb590f817ca6fbecbb2448a2c55e57e783abfe
         
         event = Event.query.get(purchase.event_id)
         if not event:
             return jsonify({'error': 'Evento no encontrado'}), 404
         
+<<<<<<< HEAD
+        # Validar que no se pueda cancelar eventos pasados o inactivos
+        if data['status'] == 'cancelled' and old_status != 'cancelled':
+            if not event.is_active:
+                return jsonify({'error': 'No se puede cancelar compra de evento inactivo o ya realizado'}), 400
+            
+            # Verificar si el evento ya pasó (comparar fechas)
+            try:
+                event_date = datetime.strptime(event.date, '%Y-%m-%d')
+                if event_date < datetime.now():
+                    return jsonify({'error': 'No se puede cancelar compra de evento pasado o ya realizado'}), 400
+            except ValueError:
+                pass  # Si no se puede parsear la fecha, continuar
+        
+        purchase.status = data['status']
+        purchase.updated_at = datetime.utcnow()
+        
+=======
+>>>>>>> 3afb590f817ca6fbecbb2448a2c55e57e783abfe
         # Manejar cambios de estado que afectan disponibilidad de entradas
         # Si se cancela o reembolsa una compra que estaba completada/pendiente, devolver entradas
         if data['status'] in ['cancelled', 'refunded'] and old_status not in ['cancelled', 'refunded']:

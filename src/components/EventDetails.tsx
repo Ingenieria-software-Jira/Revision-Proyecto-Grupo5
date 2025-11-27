@@ -106,6 +106,12 @@ export const EventDetails: React.FC<EventDetailsProps> = ({ eventId, onNavigate 
   }
 
   const handleBuyTicket = () => {
+    // Validar stock antes de permitir comprar
+    if (event.availableTickets === 0 || event.availableTickets === undefined) {
+      setError('❌ Lo sentimos, este evento ya no tiene entradas disponibles.');
+      return;
+    }
+
     if (!isAuthenticated) {
       // Si el usuario no está autenticado, redirigir a login
       onNavigate('login', eventId);
@@ -208,9 +214,19 @@ export const EventDetails: React.FC<EventDetailsProps> = ({ eventId, onNavigate 
                 className="w-full"
                 size="lg"
                 onClick={handleBuyTicket}
+                disabled={event.availableTickets === 0 || event.availableTickets === undefined}
               >
-                Compra tu entrada aquí
+                {event.availableTickets === 0 
+                  ? 'Entradas agotadas' 
+                  : event.availableTickets !== undefined && event.availableTickets < 5
+                  ? `¡Solo ${event.availableTickets} disponibles!`
+                  : 'Compra tu entrada aquí'}
               </Button>
+              {event.availableTickets !== undefined && event.availableTickets > 0 && event.availableTickets < 10 && (
+                <p className="text-sm text-yellow-600 mt-2 text-center">
+                  ⚠️ Quedan pocas entradas disponibles
+                </p>
+              )}
             </div>
           </div>
         </div>

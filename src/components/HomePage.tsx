@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Event } from '../types';
 import { Calendar, MapPin, AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from './ui/button';
 import { eventosPublicosService } from '../services/apiClient';
+import { EventFiltersBar, FilterState } from './EventFiltersBar';
 
 interface HomePageProps {
   onSelectEvent: (eventId: string) => void;
@@ -12,6 +13,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectEvent }) => {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [filters, setFilters] = useState<FilterState>({
+    searchText: '',
+    category: 'all',
+    dateFrom: '',
+    dateTo: '',
+    priceRange: [0, 0],
+  });
 
   // Función para cargar eventos desde la API
   const loadEvents = async () => {
@@ -59,6 +67,74 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectEvent }) => {
     }
   };
 
+
+  // Calcular valores para los filtros
+  const { minPrice, maxPrice, categories } = useMemo(() => {
+    if (events.length === 0) {
+      return { minPrice: 0, maxPrice: 0, categories: [] };
+    }
+
+    const prices = events.map((e) => e.price);
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    const uniqueCategories = Array.from(
+      new Set(events.map((e) => e.category || 'General'))
+    ).sort();
+
+    return {
+      minPrice: Math.floor(min / 1000) * 1000,
+      maxPrice: Math.ceil(max / 1000) * 1000,
+      categories: uniqueCategories,
+    };
+  }, [events]);
+
+  // Actualizar rango de precios cuando se cargan los eventos
+  useEffect(() => {
+    if (maxPrice > 0 && filters.priceRange[1] === 0) {
+      setFilters((prev) => ({
+        ...prev,
+        priceRange: [minPrice, maxPrice],
+      }));
+    }
+  }, [minPrice, maxPrice]);
+
+  // Filtrar eventos según los filtros aplicados
+  const filteredEvents = useMemo(() => {
+    return events.filter((event) => {
+      // Filtro por texto de búsqueda
+      if (filters.searchText) {
+        const searchLower = filters.searchText.toLowerCase();
+        const matchesSearch =
+          event.title.toLowerCase().includes(searchLower) ||
+          event.artist.toLowerCase().includes(searchLower) ||
+          (event.description || '').toLowerCase().includes(searchLower);
+        if (!matchesSearch) return false;
+      }
+
+      // Filtro por categoría
+      if (filters.category !== 'all') {
+        const eventCategory = event.category || 'General';
+        if (eventCategory !== filters.category) return false;
+      }
+
+      // Filtro por fecha
+      if (filters.dateFrom || filters.dateTo) {
+        const eventDate = new Date(event.date);
+        if (filters.dateFrom) {
+          const fromDate = new Date(filters.dateFrom);
+          if (eventDate < fromDate) return false;
+        }
+        if (filters.dateTo) {
+          const toDate = new Date(filters.dateTo);
+          toDate.setHours(23, 59, 59, 999);
+          if (eventDate > toDate) return false;
+        }
+      }
+
+      return true;
+    });
+  }, [events, filters]);
+
   // Cargar eventos al montar el componente
   useEffect(() => {
     loadEvents();
@@ -83,6 +159,19 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectEvent }) => {
 
       {/* Events Grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        {/* Barra de Filtros - Arriba del título */}
+        {!loading && events.length > 0 && (
+          <div className="mb-6">
+            <EventFiltersBar
+              filters={filters}
+              onFiltersChange={setFilters}
+              categories={categories}
+              minPrice={minPrice}
+              maxPrice={maxPrice}
+            />
+          </div>
+        )}
+
         <div className="flex justify-between items-center mb-8">
           <h2 className="text-3xl font-bold">Eventos destacados</h2>
           <Button
@@ -119,9 +208,24 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectEvent }) => {
               Intentar de nuevo
             </Button>
           </div>
+        ) : filteredEvents.length === 0 ? (
+          <div className="text-center py-12">
+            <div className="text-lg text-muted-foreground mb-4">
+              No se encontraron eventos que coincidan con los filtros aplicados
+            </div>
+            <Button onClick={() => setFilters({
+              searchText: '',
+              category: 'all',
+              dateFrom: '',
+              dateTo: '',
+              priceRange: [minPrice, maxPrice],
+            })} variant="outline">
+              Limpiar filtros
+            </Button>
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {events.map((event) => (
+            {filteredEvents.map((event) => (
               <div
                 key={event.id}
                 className="bg-card rounded-lg overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer"

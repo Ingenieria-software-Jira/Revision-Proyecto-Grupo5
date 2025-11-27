@@ -96,6 +96,61 @@ export const purchaseService = {
       }
       
       const result = await response.json();
+      
+      // También guardar en localStorage como respaldo
+      if (result.success && result.purchase) {
+        try {
+          const purchases = JSON.parse(localStorage.getItem('purchases') || '[]');
+          const purchaseToSave = {
+            ...result.purchase,
+            userId: purchaseData.userId,
+            user_id: purchaseData.userId,
+            eventId: purchaseData.eventId,
+            event_id: purchaseData.eventId,
+            quantity: purchaseData.quantity,
+            unitPrice: purchaseData.unitPrice,
+            unit_price: purchaseData.unitPrice,
+            serviceCharge: purchaseData.serviceCharge,
+            service_charge: purchaseData.serviceCharge,
+            totalPrice: purchaseData.totalPrice,
+            total_price: purchaseData.totalPrice,
+            purchaseDate: result.purchase.purchaseDate || new Date().toISOString(),
+            purchase_date: result.purchase.purchaseDate || new Date().toISOString(),
+            createdAt: result.purchase.createdAt || new Date().toISOString(),
+            created_at: result.purchase.createdAt || new Date().toISOString(),
+          };
+          
+          // Obtener email del usuario desde localStorage
+          let userEmail = '';
+          try {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
+            userEmail = currentUser.email || '';
+          } catch (e) {
+            console.warn('No se pudo obtener email del usuario');
+          }
+          
+          // Agregar email del usuario a la compra
+          purchaseToSave.userEmail = userEmail;
+          purchaseToSave.user_email = userEmail;
+          
+          // Evitar duplicados
+          const exists = purchases.some((p: any) => 
+            p.orderNumber === purchaseToSave.orderNumber || 
+            p.order_number === purchaseToSave.orderNumber ||
+            (p.id === purchaseToSave.id && purchaseToSave.id)
+          );
+          
+          if (!exists) {
+            purchases.push(purchaseToSave);
+            localStorage.setItem('purchases', JSON.stringify(purchases));
+            console.log('💾 Compra también guardada en localStorage como respaldo');
+            console.log('📦 Total de compras en localStorage:', purchases.length);
+          }
+        } catch (localError) {
+          console.warn('Error guardando en localStorage:', localError);
+        }
+      }
+      
       return result;
     } catch (error) {
       // Si falla el backend, usar localStorage
@@ -106,16 +161,45 @@ export const purchaseService = {
       
       // Guardar en localStorage
       const purchases = JSON.parse(localStorage.getItem('purchases') || '[]');
+      
+      // Obtener email del usuario desde localStorage si está disponible
+      let userEmail = '';
+      try {
+        const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
+        userEmail = currentUser.email || '';
+      } catch (e) {
+        console.warn('No se pudo obtener email del usuario');
+      }
+      
       const newPurchase = {
         id: purchaseId,
         orderNumber,
+        order_number: orderNumber, // También guardar en snake_case
         ...purchaseData,
+        userId: purchaseData.userId,
+        user_id: purchaseData.userId, // También guardar en snake_case
+        userEmail: userEmail, // Agregar email del usuario
+        user_email: userEmail,
+        eventId: purchaseData.eventId,
+        event_id: purchaseData.eventId, // También guardar en snake_case
+        quantity: purchaseData.quantity,
+        unitPrice: purchaseData.unitPrice,
+        unit_price: purchaseData.unitPrice,
+        serviceCharge: purchaseData.serviceCharge,
+        service_charge: purchaseData.serviceCharge,
+        totalPrice: purchaseData.totalPrice,
+        total_price: purchaseData.totalPrice,
         status: 'completed',
         purchaseDate: new Date().toISOString(),
+        purchase_date: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+        created_at: new Date().toISOString(),
         emailSent: false
       };
       purchases.push(newPurchase);
       localStorage.setItem('purchases', JSON.stringify(purchases));
+      console.log('💾 Compra guardada en localStorage:', newPurchase);
+      console.log('📦 Total de compras en localStorage:', purchases.length);
       
       // Retornar en el mismo formato que el backend
       return {

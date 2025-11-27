@@ -98,4 +98,56 @@ def list_users():
         })
         
     except Exception as e:
+<<<<<<< HEAD
+        return jsonify({'error': f'Error interno del servidor: {str(e)}'}), 500
+
+@users_bp.route('/users/<int:user_id>', methods=['PUT'])
+def update_user(user_id):
+    """Actualizar un usuario existente"""
+    try:
+        data = request.get_json()
+        
+        # Validar datos requeridos
+        required_fields = ['email', 'name', 'lastName']
+        for field in required_fields:
+            if field not in data or not data[field] or data[field].strip() == '':
+                return jsonify({'error': f'Campo requerido: {field}'}), 400
+        
+        # Verificar que el usuario existe
+        user = User.query.get(user_id)
+        if not user:
+            return jsonify({'error': 'Usuario no encontrado'}), 404
+        
+        # Validar formato de email
+        import re
+        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+        if not re.match(email_pattern, data['email']):
+            return jsonify({'error': 'Formato de email inválido'}), 400
+        
+        # Verificar que el email no esté en uso por otro usuario
+        if data['email'] != user.email:
+            existing_user = User.query.filter_by(email=data['email']).first()
+            if existing_user and existing_user.id != user_id:
+                return jsonify({'error': 'El email ya está en uso'}), 409
+        
+        # Actualizar solo campos permitidos
+        user.email = data['email']
+        user.name = data['name']
+        user.last_name = data['lastName']
+        
+        # No permitir modificar campos de sistema
+        # (id, created_at, is_admin no se pueden modificar)
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Usuario actualizado exitosamente',
+            'user': user.to_dict()
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+=======
+>>>>>>> 3afb590f817ca6fbecbb2448a2c55e57e783abfe
         return jsonify({'error': f'Error interno del servidor: {str(e)}'}), 500

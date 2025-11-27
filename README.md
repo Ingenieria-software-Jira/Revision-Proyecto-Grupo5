@@ -1,7 +1,14 @@
 # 📊 API de Reportes - Eventos Viña
 
 **Proyecto:** IngSoft1V1  
-## 👥 Integrantes
+
+## 👥 Integrantes - Grupo 6
+- Joaquín Romero
+- Ezekiel Atenas
+- Axel Sepúlveda
+- Sebastián Vásquez
+
+### Desarrollo Original
 - Andres Calderon
 - Bastian Kramarenko
 - Joaquin Fuenzalida
@@ -31,7 +38,6 @@ Esta es una aplicación web para la venta de entradas de eventos que incluye un 
 - **PDF adjunto**: Entrada digital con código QR único
 - **Templates personalizados**: Emails con diseño profesional
 - **Estado de envío**: Seguimiento del estado del email en tiempo real
-<<<<<<< Updated upstream
 - **Manejo de errores**: Notificación al usuario si hay problemas con el envío
 
 ### 📧 Características del Email
@@ -53,10 +59,11 @@ Esta es una aplicación web para la venta de entradas de eventos que incluye un 
    FLASK_PORT=5001
    FLASK_DEBUG=True
    SECRET_KEY=your-secret-key-change-in-production
+   ```
 
 En caso de no funcionar el puerto 5001, cambiarlo por 5000
 
-2. Documentación completa:
+2. Documentación completa: Ver `README_SENDGRID.md`
    
 ## 🔐 Sistema de Validación de Entradas
 
@@ -129,51 +136,120 @@ En caso de no funcionar el puerto 5001, cambiarlo por 5000
 - **SQLite** - Base de datos
 - **ReportLab** - Generación de PDFs
 
+## 🧪 Pruebas Unitarias
+
+### Cobertura de Tests
+- ✅ **97 tests unitarios** implementados y pasando
+- 📊 **45% de cobertura** del código backend
+- 🎯 **5 User Stories** completamente validadas
+
+### Tests por User Story
+
+#### HU1: Página de Perfil Usuario (17 tests)
+- Visualización de datos personales
+- Historial de compras del usuario
+- Control de acceso restringido
+- Descarga de entradas en PDF
+
+#### HU2: Edición de Perfil (17 tests)
+- Actualización de datos personales
+- Validación de campos obligatorios
+- Validación de formato de email
+- Protección de campos inmutables (RUT, ID)
+
+#### HU3: Cancelación de Eventos (14 tests)
+- Cancelación disponible solo para eventos futuros
+- Validación de eventos pasados e inactivos
+- Confirmación de cancelación
+- Actualización automática de stock tras cancelar
+
+#### HU4: Filtros Avanzados (26 tests)
+- Filtro por fecha (específica y rangos)
+- Filtro por precio (mínimo, máximo, rangos)
+- Filtro por categoría (case-insensitive)
+- Combinación de múltiples filtros
+- Vaciado de filtros y paginación
+
+#### HU5: Validación de Stock en Tiempo Real (23 tests)
+- Verificación de stock antes de confirmar compra
+- Prevención de sobreventa
+- Actualización automática de stock
+- Prevención de compras simultáneas
+- Mensajes claros de stock agotado
+
+### Ejecutar Tests
+
+#### Todos los tests
+```bash
+pytest tests/backend/
+```
+
+#### Tests por User Story
+```bash
+pytest tests/backend/ -m hu1  # Perfil usuario
+pytest tests/backend/ -m hu2  # Edición perfil
+pytest tests/backend/ -m hu3  # Cancelación eventos
+pytest tests/backend/ -m hu4  # Filtros avanzados
+pytest tests/backend/ -m hu5  # Validación stock
+```
+
+#### Con reporte de cobertura
+```bash
+pytest tests/backend/ --cov=api --cov-report=html
+# Ver reporte: abrir htmlcov/index.html en navegador
+```
+
+### Documentación de Tests
+- **RESUMEN_TESTS.md** - Resumen ejecutivo de todos los tests
+- **GUIA_TESTS.md** - Guía completa de instalación y ejecución
+- **RESOLUCION_ERRORES_TESTS.md** - Documentación de correcciones realizadas
 
 **Documentación detallada:**
 - Email con SendGrid: `README_SENDGRID.md`
 - Reportes API: `RESUMEN_PROYECTO.md`
 - Validación de Entradas: Incluida en panel de administrador
-  ```
 
 
 ## Ejecutar el proyecto
 
 ### Paso 1
-   ```bash
+```bash
 python -m venv venv
-   ```
+```
+
 ### Paso 2
-   ```bash
+```bash
 .\venv\Scripts\Activate.ps1
-   ```
+```
+
 ### Paso 3
-   ```bash
+```bash
 python -m pip install --upgrade pip
-   ```
+```
+
 ### Paso 4
-   ```bash
+```bash
 pip install -r requirements.txt
-   ```
+```
+
 ### Paso 5
-   ```bash
+```bash
 python -m api.app
-   ```
+```
+
 ### Paso 6
-En otro terminal correr el siguiente comando 
-   ```bash
+En otro terminal correr el siguiente comando:
+```bash
 npm install 
-   ```
+```
+
 ### Paso 7
-   ```bash
+```bash
 npm run server
-   ```
+```
+
 ### Paso 8
-En otro terminal correr el siguiente comando 
-   ```bash
+En otro terminal correr el siguiente comando:
+```bash
 npm run dev 
-   ```
-
-
-
-
+```
