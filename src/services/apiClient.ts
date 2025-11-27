@@ -8,7 +8,11 @@
 // En producción apuntamos directamente al servidor
 const isDevelopment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 // Usar directamente el puerto 5001 para evitar problemas con el proxy
+<<<<<<< HEAD
 const API_BASE_URL = isDevelopment ? 'http://localhost:5001/api/v1' : 'http://localhost:5001/api/v1';
+=======
+const API_BASE_URL = isDevelopment ? 'http://localhost:5001/api' : 'http://localhost:5001/api';
+>>>>>>> 3afb590f817ca6fbecbb2448a2c55e57e783abfe
 
 // Tipos para la API de reportes
 export interface EventoLog {

@@ -225,11 +225,19 @@ def create_app():
     from api.routes.purchases import purchases_bp
     from api.routes.tickets import tickets_bp
     
+<<<<<<< HEAD
     app.register_blueprint(users_bp, url_prefix='/api/v1')
     app.register_blueprint(events_bp, url_prefix='/api/v1')
     app.register_blueprint(reports_bp, url_prefix='/api/v1')
     app.register_blueprint(purchases_bp, url_prefix='/api/v1')
     app.register_blueprint(tickets_bp, url_prefix='/api/v1')
+=======
+    app.register_blueprint(users_bp, url_prefix='/api')
+    app.register_blueprint(events_bp, url_prefix='/api')
+    app.register_blueprint(reports_bp, url_prefix='/api')
+    app.register_blueprint(purchases_bp, url_prefix='/api')
+    app.register_blueprint(tickets_bp, url_prefix='/api')
+>>>>>>> 3afb590f817ca6fbecbb2448a2c55e57e783abfe
     
     # Ruta simple para crear eventos (alternativa a Swagger)
     @app.route('/api/test/event', methods=['POST'])

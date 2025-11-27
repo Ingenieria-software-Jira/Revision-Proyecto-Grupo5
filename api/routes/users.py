@@ -98,6 +98,7 @@ def list_users():
         })
         
     except Exception as e:
+<<<<<<< HEAD
         return jsonify({'error': f'Error interno del servidor: {str(e)}'}), 500
 
 @users_bp.route('/users/<int:user_id>', methods=['PUT'])
@@ -147,4 +148,6 @@ def update_user(user_id):
         
     except Exception as e:
         db.session.rollback()
+=======
+>>>>>>> 3afb590f817ca6fbecbb2448a2c55e57e783abfe
         return jsonify({'error': f'Error interno del servidor: {str(e)}'}), 500

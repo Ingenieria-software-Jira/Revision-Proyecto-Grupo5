@@ -5,13 +5,18 @@ events_bp = Blueprint('events', __name__)
 
 @events_bp.route('/events', methods=['GET'])
 def list_events():
+<<<<<<< HEAD
     """Listar todos los eventos disponibles con filtros avanzados"""
+=======
+    """Listar todos los eventos disponibles"""
+>>>>>>> 3afb590f817ca6fbecbb2448a2c55e57e783abfe
     try:
         page = request.args.get('page', 1, type=int)
         per_page = min(request.args.get('per_page', 50, type=int), 100)
         category = request.args.get('category')
         active_only = request.args.get('active', 'true').lower() == 'true'
         
+<<<<<<< HEAD
         # Filtros avanzados (HU4)
         date = request.args.get('date')  # Fecha específica YYYY-MM-DD
         start_date = request.args.get('start_date')  # Rango de fechas inicio
@@ -20,6 +25,8 @@ def list_events():
         min_price = request.args.get('min_price', request.args.get('precio_min', type=float), type=float)
         max_price = request.args.get('max_price', request.args.get('precio_max', type=float), type=float)
         
+=======
+>>>>>>> 3afb590f817ca6fbecbb2448a2c55e57e783abfe
         # Construir consulta
         query = Event.query
         
@@ -28,6 +35,7 @@ def list_events():
         if category:
             query = query.filter(Event.category.ilike(f'%{category}%'))
         
+<<<<<<< HEAD
         # Filtrar por fecha específica
         if date:
             query = query.filter(Event.date == date)
@@ -44,6 +52,8 @@ def list_events():
         if max_price is not None:
             query = query.filter(Event.price <= max_price)
         
+=======
+>>>>>>> 3afb590f817ca6fbecbb2448a2c55e57e783abfe
         # Paginar resultados
         events = query.order_by(Event.created_at.desc()).paginate(
             page=page, per_page=per_page, error_out=False
