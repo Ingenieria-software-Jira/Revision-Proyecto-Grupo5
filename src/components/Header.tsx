@@ -23,30 +23,19 @@ export const Header = ({ onNavigate }: HeaderProps) => {
             <h1 className="text-blue-600 text-xl font-bold">Eventos Viña</h1>
           </div>
           
-          <div className="flex-1 max-w-lg mx-8">
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Buscar eventos..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
-            </div>
-          </div>
-          
-          {/* Enlaces de navegación para administración */}
+          {/* Barra de navegación para administración */}
           {isAuthenticated && user?.isAdmin && (
-            <div className="hidden md:flex items-center gap-2 mr-4">
+            <div className="flex items-center gap-1 mx-auto">
               <button
                 onClick={() => onNavigate('management')}
-                className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md"
+                className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
               >
                 <span>⚙️</span>
                 Gestión
               </button>
               <button
                 onClick={() => onNavigate('reports')}
-                className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md"
+                className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
               >
                 <span>📊</span>
                 Reportes

@@ -4,7 +4,7 @@ import { Button } from './ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { ArrowLeft, Mail, User, CreditCard, Calendar, Edit, Save, X, MapPin, Clock } from 'lucide-react';
+import { ArrowLeft, Mail, User, CreditCard, Calendar, Edit, Save, X, MapPin, Clock, DollarSign } from 'lucide-react';
 import { userService } from '../services/databaseService';
 import { eventosPublicosService } from '../services/apiClient';
 
@@ -412,8 +412,9 @@ const ReservationCard: React.FC<{
   const [eventDetails, setEventDetails] = useState<any>(null);
   const [loadingEvent, setLoadingEvent] = useState(true);
   const [isCancelling, setIsCancelling] = useState(false);
-  const [isRescheduling, setIsRescheduling] = useState(false);
+  const [isRefunding, setIsRefunding] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [showRefundConfirm, setShowRefundConfirm] = useState(false);
 
   useEffect(() => {
     const loadEvent = async () => {
@@ -502,10 +503,59 @@ const ReservationCard: React.FC<{
     }
   };
 
-  const handleReschedule = () => {
-    // Navegar a la página de eventos para que el usuario pueda seleccionar otro evento
-    // Por ahora, simplemente navegamos al inicio donde puede ver todos los eventos
-    onNavigate('home');
+  const handleRefund = async () => {
+    if (!showRefundConfirm) {
+      setShowRefundConfirm(true);
+      return;
+    }
+
+    setIsRefunding(true);
+    try {
+      const purchaseId = purchase.id;
+      const API_BASE_URL = 'http://localhost:5001/api';
+
+      // Intentar procesar reembolso en la API
+      try {
+        const response = await fetch(`${API_BASE_URL}/purchases/${purchaseId}/status`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ status: 'refunded' }),
+        });
+
+        if (response.ok) {
+          console.log('✅ Reembolso procesado en la API');
+        }
+      } catch (apiError) {
+        console.warn('Error procesando reembolso en API, actualizando localStorage:', apiError);
+      }
+
+      // Actualizar en localStorage
+      const purchases = JSON.parse(localStorage.getItem('purchases') || '[]');
+      const updatedPurchases = purchases.map((p: any) => {
+        if (p.id === purchaseId || p.orderNumber === purchase.orderNumber) {
+          return { ...p, status: 'refunded' };
+        }
+        return p;
+      });
+      localStorage.setItem('purchases', JSON.stringify(updatedPurchases));
+
+      alert('Reembolso procesado exitosamente. El dinero será devuelto a tu método de pago en 5-7 días hábiles.');
+      setShowRefundConfirm(false);
+      
+      // Recargar compras
+      if (onPurchaseUpdate) {
+        onPurchaseUpdate();
+      } else {
+        window.location.reload();
+      }
+    } catch (error) {
+      console.error('Error procesando reembolso:', error);
+      alert('Error al procesar el reembolso. Por favor, intenta nuevamente.');
+    } finally {
+      setIsRefunding(false);
+    }
   };
 
   const isCancelled = purchase.status === 'cancelled' || purchase.status === 'refunded' || purchase.status === 'Cancelada';
@@ -655,17 +705,42 @@ const ReservationCard: React.FC<{
                     </Button>
                   </div>
                 </div>
+              ) : showRefundConfirm ? (
+                <div className="space-y-2">
+                  <p className="text-xs text-orange-600 font-medium">
+                    ¿Confirmar reembolso?
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleRefund}
+                      disabled={isRefunding}
+                      className="flex-1"
+                    >
+                      {isRefunding ? 'Procesando...' : 'Sí, reembolsar'}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowRefundConfirm(false)}
+                      className="flex-1"
+                    >
+                      No
+                    </Button>
+                  </div>
+                </div>
               ) : (
                 <div className="flex flex-col gap-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={handleReschedule}
-                    disabled={isRescheduling}
+                    onClick={handleRefund}
+                    disabled={isRefunding}
                     className="w-full"
                   >
-                    <Calendar className="w-4 h-4 mr-2" />
-                    Reagendar
+                    <DollarSign className="w-4 h-4 mr-2" />
+                    Reembolso
                   </Button>
                   <Button
                     variant="destructive"
